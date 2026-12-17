@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EXPIM Analytics — Управленческая аналитика Ozon & Wildberries (FIFO)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <!-- Шапка и фильтр дат -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">EXPIM</span>
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900">Управленческая аналитика Ozon &amp; Wildberries</h1>
+        </div>
+        <p class="text-sm text-slate-500 mt-1">Хронологический расчёт себестоимости и остатков по методу FIFO</p>
+      </div>
+
+      <form id="filter-form" class="flex flex-wrap items-end gap-3">
+        <div>
+          <label for="date-from" class="block text-xs font-medium text-slate-600 mb-1">Дата с</label>
+          <input id="date-from" type="date" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="date-to" class="block text-xs font-medium text-slate-600 mb-1">Дата по</label>
+          <input id="date-to" type="date" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <button type="submit" class="rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 transition">Применить</button>
+        <button id="reset-filter" type="button" class="rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-3 py-2 transition">Сброс</button>
+      </form>
+    </header>
+
+    <!-- Блок уведомлений/ошибок -->
+    <div id="alert-box" class="hidden rounded-xl border p-4 text-sm font-medium"></div>
+
+    <!-- KPI-карточки -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4" id="kpi-grid"></section>
+
+    <!-- Таблицы по маркетплейсам и товарам -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200">
+          <h2 class="text-base font-semibold text-slate-900">Разрез по маркетплейсам</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="px-2 py-2 text-left font-medium">Площадка</th>
+                <th class="px-2 py-2 text-right font-medium whitespace-nowrap">Шт.</th>
+                <th class="px-2 py-2 text-right font-medium whitespace-nowrap">Выручка</th>
+                <th class="px-2 py-2 text-right font-medium whitespace-nowrap">FIFO COGS</th>
+                <th class="px-2 py-2 text-right font-medium whitespace-nowrap">Расходы</th>
+                <th class="px-2 py-2 text-right font-medium whitespace-nowrap">Прибыль</th>
+                <th class="px-2 py-2 text-right font-medium whitespace-nowrap">Маржа</th>
+              </tr>
+            </thead>
+            <tbody id="marketplace-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200">
+          <h2 class="text-base font-semibold text-slate-900">Разрез по товарам</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+              <tr>
+                <th class="px-2 py-2 text-left font-medium">Товар</th>
+                <th class="px-2 py-2 text-right font-medium whitespace-nowrap">Шт.</th>
+                <th class="px-2 py-2 text-right font-medium whitespace-nowrap">Выручка</th>
+                <th class="px-2 py-2 text-right font-medium whitespace-nowrap">FIFO COGS</th>
+                <th class="px-2 py-2 text-right font-medium whitespace-nowrap">Расходы</th>
+                <th class="px-2 py-2 text-right font-medium whitespace-nowrap">Прибыль</th>
+                <th class="px-2 py-2 text-right font-medium whitespace-nowrap">Маржа</th>
+              </tr>
+            </thead>
+            <tbody id="product-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Остатки по партиям -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <h2 class="text-base font-semibold text-slate-900">Остатки по партиям (на дату окончания периода)</h2>
+        <span id="stock-summary" class="text-xs font-medium text-slate-500"></span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3 text-left font-medium">Партия</th>
+              <th class="px-4 py-3 text-left font-medium">Товар</th>
+              <th class="px-4 py-3 text-left font-medium">Дата закупки</th>
+              <th class="px-4 py-3 text-right font-medium">Закуплено</th>
+              <th class="px-4 py-3 text-right font-medium">Остаток</th>
+              <th class="px-4 py-3 text-right font-medium">Себестоимость ед.</th>
+              <th class="px-4 py-3 text-right font-medium">Стоимость остатка</th>
+            </tr>
+          </thead>
+          <tbody id="batches-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Детализация списаний FIFO по продажам -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200">
+        <h2 class="text-base font-semibold text-slate-900">Детализация продаж и FIFO-списаний</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-sm">
+          <thead class="bg-slate-50 text-slate-600 text-xs uppercase">
+            <tr>
+              <th class="px-4 py-3 text-left font-medium">Дата / ID</th>
+              <th class="px-4 py-3 text-left font-medium">Площадка</th>
+              <th class="px-4 py-3 text-left font-medium">Товар</th>
+              <th class="px-4 py-3 text-right font-medium">Кол-во × Цена</th>
+              <th class="px-4 py-3 text-right font-medium">Выручка</th>
+              <th class="px-4 py-3 text-right font-medium">COGS (FIFO)</th>
+              <th class="px-4 py-3 text-right font-medium">Расходы МП</th>
+              <th class="px-4 py-3 text-right font-medium">Прибыль / Маржа</th>
+              <th class="px-4 py-3 text-left font-medium">Списания по партиям</th>
+            </tr>
+          </thead>
+          <tbody id="sales-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Формы добавления партии и продажи -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <form id="batch-form" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <div>
+          <h3 class="text-base font-semibold text-slate-900">Добавить партию закупки</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Поддерживает ввод задним числом с автоматическим пересчётом FIFO</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Товар</label>
+            <select name="product_id" id="batch-product" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Дата закупки</label>
+            <input name="purchase_date" type="date" required value="2026-03-15" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Количество (шт.)</label>
+            <input name="quantity" type="number" min="1" step="1" required value="10" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Цена закупки за ед. (₽)</label>
+            <input name="unit_cost" type="number" min="0" step="0.01" required value="620" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Внешний ID (необязательно, для идемпотентности)</label>
+            <input name="external_id" type="text" placeholder="например, supply-2026-03-15" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="w-full sm:w-auto rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-5 py-2.5 transition">Добавить партию</button>
+      </form>
+
+      <form id="sale-form" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-4">
+        <div>
+          <h3 class="text-base font-semibold text-slate-900">Добавить продажу</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Списывает партии по FIFO и проверяет достаточность остатка</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Товар</label>
+            <select name="product_id" id="sale-product" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Маркетплейс</label>
+            <select name="marketplace" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+              <option value="ozon">Ozon</option>
+              <option value="wildberries">Wildberries</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Дата продажи</label>
+            <input name="sale_date" type="date" required value="2026-03-18" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Количество (шт.)</label>
+            <input name="quantity" type="number" min="1" step="1" required value="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Цена за ед. (₽)</label>
+            <input name="unit_price" type="number" min="0" step="0.01" required value="1250" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Комиссия МП (₽)</label>
+            <input name="commission" type="number" min="0" step="0.01" value="375" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Логистика (₽)</label>
+            <input name="logistics" type="number" min="0" step="0.01" value="140" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Реклама (₽)</label>
+            <input name="advertising" type="number" min="0" step="0.01" value="80" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-slate-700 mb-1">Внешний ID (необязательно, для идемпотентности)</label>
+            <input name="external_id" type="text" placeholder="например, order-ozon-9001" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="w-full sm:w-auto rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2.5 transition">Добавить продажу</button>
+      </form>
+    </section>
+  </div>
+
+  <script>
+    const fmtMoney = (val) => `${Number(val || 0).toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₽`;
+    const fmtPct = (val) => `${Number(val || 0).toLocaleString("ru-RU", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`;
+
+    function esc(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showAlert(message, type = "error") {
+      const box = document.getElementById("alert-box");
+      box.className = "rounded-xl border p-4 text-sm font-medium";
+      if (type === "error") {
+        box.classList.add("bg-rose-50", "border-rose-200", "text-rose-800");
+      } else {
+        box.classList.add("bg-emerald-50", "border-emerald-200", "text-emerald-800");
+      }
+      box.textContent = message;
+      box.classList.remove("hidden");
+    }
+
+    function hideAlert() {
+      document.getElementById("alert-box").classList.add("hidden");
+    }
+
+    function marketplaceBadge(mp) {
+      if (mp === "ozon") {
+        return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">Ozon</span>';
+      }
+      return '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-purple-50 text-purple-700 border border-purple-200">Wildberries</span>';
+    }
+
+    function renderKpis(totals, stock) {
+      const cards = [
+        { label: "Выручка", value: fmtMoney(totals.revenue), sub: `${totals.units_sold} шт. / ${totals.sales_count} продаж`, accent: "text-slate-900" },
+        { label: "Себестоимость (FIFO)", value: fmtMoney(totals.cogs), sub: "По партиям закупки", accent: "text-slate-900" },
+        { label: "Расходы МП", value: fmtMoney(totals.expenses), sub: `Ком. ${fmtMoney(totals.commission)} · Лог. ${fmtMoney(totals.logistics)} · Рекл. ${fmtMoney(totals.advertising)}`, accent: "text-amber-700" },
+        { label: "Чистая прибыль", value: fmtMoney(totals.profit), sub: "Выручка − COGS − Расходы", accent: totals.profit >= 0 ? "text-emerald-700" : "text-rose-700" },
+        { label: "Маржинальность", value: fmtPct(totals.margin_pct), sub: "Прибыль / Выручка", accent: totals.margin_pct >= 0 ? "text-indigo-700" : "text-rose-700" },
+        { label: "Стоимость остатков", value: fmtMoney(stock.total_value), sub: `Остаток на складе: ${stock.total_qty} шт.`, accent: "text-slate-900" },
+      ];
+      document.getElementById("kpi-grid").innerHTML = cards
+        .map(
+          (c) => `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div class="text-xs font-medium text-slate-500">${esc(c.label)}</div>
+            <div class="text-xl font-bold mt-1.5 ${c.accent}">${esc(c.value)}</div>
+            <div class="text-xs text-slate-400 mt-1 leading-snug">${esc(c.sub)}</div>
+          </div>`
+        )
+        .join("");
+    }
+
+    function renderMarketplaceTable(rows) {
+      const tbody = document.getElementById("marketplace-tbody");
+      tbody.innerHTML = rows
+        .map(
+          (r) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-2 py-2">${marketplaceBadge(r.marketplace)}</td>
+            <td class="px-2 py-2 text-right whitespace-nowrap">${esc(r.units_sold)}</td>
+            <td class="px-2 py-2 text-right font-medium whitespace-nowrap">${esc(fmtMoney(r.revenue))}</td>
+            <td class="px-2 py-2 text-right text-slate-600 whitespace-nowrap">${esc(fmtMoney(r.cogs))}</td>
+            <td class="px-2 py-2 text-right text-amber-700 whitespace-nowrap">${esc(fmtMoney(r.expenses))}</td>
+            <td class="px-2 py-2 text-right font-semibold whitespace-nowrap ${r.profit >= 0 ? "text-emerald-700" : "text-rose-700"}">${esc(fmtMoney(r.profit))}</td>
+            <td class="px-2 py-2 text-right whitespace-nowrap">${esc(fmtPct(r.margin_pct))}</td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    function renderProductTable(rows) {
+      const tbody = document.getElementById("product-tbody");
+      tbody.innerHTML = rows
+        .map(
+          (r) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-2 py-2">
+              <div class="font-medium text-slate-900">${esc(r.product_name)}</div>
+              <div class="text-xs text-slate-400">${esc(r.sku)}</div>
+            </td>
+            <td class="px-2 py-2 text-right whitespace-nowrap">${esc(r.units_sold)}</td>
+            <td class="px-2 py-2 text-right font-medium whitespace-nowrap">${esc(fmtMoney(r.revenue))}</td>
+            <td class="px-2 py-2 text-right text-slate-600 whitespace-nowrap">${esc(fmtMoney(r.cogs))}</td>
+            <td class="px-2 py-2 text-right text-amber-700 whitespace-nowrap">${esc(fmtMoney(r.expenses))}</td>
+            <td class="px-2 py-2 text-right font-semibold whitespace-nowrap ${r.profit >= 0 ? "text-emerald-700" : "text-rose-700"}">${esc(fmtMoney(r.profit))}</td>
+            <td class="px-2 py-2 text-right whitespace-nowrap">${esc(fmtPct(r.margin_pct))}</td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    function renderBatchesTable(stock) {
+      document.getElementById("stock-summary").textContent = `Всего: ${stock.total_qty} шт. на сумму ${fmtMoney(stock.total_value)}`;
+      const tbody = document.getElementById("batches-tbody");
+      if (!stock.by_batch.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400">Партий за выбранный период нет</td></tr>';
+        return;
+      }
+      tbody.innerHTML = stock.by_batch
+        .map(
+          (b) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-mono text-xs text-slate-500">#${esc(b.batch_id)}</td>
+            <td class="px-4 py-3 font-medium">${esc(b.product_name)} <span class="text-xs text-slate-400">(${esc(b.sku)})</span></td>
+            <td class="px-4 py-3">${esc(b.purchase_date)}</td>
+            <td class="px-4 py-3 text-right">${esc(b.initial_qty)} шт.</td>
+            <td class="px-4 py-3 text-right font-semibold ${b.remaining_qty === 0 ? "text-slate-400" : "text-slate-900"}">${esc(b.remaining_qty)} шт.</td>
+            <td class="px-4 py-3 text-right">${esc(fmtMoney(b.unit_cost))}</td>
+            <td class="px-4 py-3 text-right font-medium">${esc(fmtMoney(b.remaining_value))}</td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    function renderSalesTable(sales) {
+      const tbody = document.getElementById("sales-tbody");
+      if (!sales.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-6 text-center text-slate-400">Продаж за выбранный период нет</td></tr>';
+        return;
+      }
+      tbody.innerHTML = sales
+        .map((s) => {
+          const allocBadges = s.allocations
+            .map(
+              (a) =>
+                `<span class="inline-block rounded bg-slate-100 border border-slate-200 px-2 py-0.5 text-xs text-slate-700 mr-1 mb-1">Партия #${esc(a.batch_id)} (${esc(a.purchase_date)}): ${esc(a.quantity)} шт. × ${esc(fmtMoney(a.unit_cost))} = ${esc(fmtMoney(a.cost))}</span>`
+            )
+            .join("");
+          return `
+          <tr class="hover:bg-slate-50 align-top">
+            <td class="px-4 py-3">
+              <div class="font-medium">${esc(s.sale_date)}</div>
+              <div class="font-mono text-xs text-slate-400">#${esc(s.sale_id)}</div>
+            </td>
+            <td class="px-4 py-3">${marketplaceBadge(s.marketplace)}</td>
+            <td class="px-4 py-3 font-medium">${esc(s.product_name)}</td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">${esc(s.quantity)} × ${esc(fmtMoney(s.unit_price))}</td>
+            <td class="px-4 py-3 text-right font-medium whitespace-nowrap">${esc(fmtMoney(s.revenue))}</td>
+            <td class="px-4 py-3 text-right text-slate-600 whitespace-nowrap">${esc(fmtMoney(s.cogs))}</td>
+            <td class="px-4 py-3 text-right text-amber-700 whitespace-nowrap">
+              <div>${esc(fmtMoney(s.expenses))}</div>
+              <div class="text-[11px] text-slate-400">К:${esc(s.commission)} Л:${esc(s.logistics)} Р:${esc(s.advertising)}</div>
+            </td>
+            <td class="px-4 py-3 text-right whitespace-nowrap">
+              <div class="font-semibold ${s.profit >= 0 ? "text-emerald-700" : "text-rose-700"}">${esc(fmtMoney(s.profit))}</div>
+              <div class="text-xs text-slate-500">${esc(fmtPct(s.margin_pct))}</div>
+            </td>
+            <td class="px-4 py-3 max-w-md">${allocBadges}</td>
+          </tr>`;
+        })
+        .join("");
+    }
+
+    function populateProductSelects(products) {
+      const options = products
+        .map((p) => `<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.sku)})</option>`)
+        .join("");
+      ["batch-product", "sale-product"].forEach((id) => {
+        const select = document.getElementById(id);
+        const current = select.value;
+        select.innerHTML = options;
+        if (current && [...select.options].some((o) => o.value === current)) {
+          select.value = current;
+        }
+      });
+    }
+
+    async function loadDashboard() {
+      const df = document.getElementById("date-from").value;
+      const dt = document.getElementById("date-to").value;
+      const params = new URLSearchParams();
+      if (df) params.set("date_from", df);
+      if (dt) params.set("date_to", dt);
+      const qs = params.toString() ? `?${params.toString()}` : "";
+
+      const res = await fetch(`/api/dashboard${qs}`);
+      const data = await res.json();
+      if (!res.ok) {
+        showAlert(data.detail || "Ошибка загрузки дашборда", "error");
+        return;
+      }
+
+      populateProductSelects(data.products || []);
+      renderKpis(data.totals, data.stock);
+      renderMarketplaceTable(data.by_marketplace);
+      renderProductTable(data.by_product);
+      renderBatchesTable(data.stock);
+      renderSalesTable(data.sales_detail);
+    }
+
+    document.getElementById("filter-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert();
+      await loadDashboard();
+    });
+
+    document.getElementById("reset-filter").addEventListener("click", async () => {
+      document.getElementById("date-from").value = "";
+      document.getElementById("date-to").value = "";
+      hideAlert();
+      await loadDashboard();
+    });
+
+    document.getElementById("batch-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert();
+      const fd = new FormData(e.target);
+      const payload = {
+        product_id: Number(fd.get("product_id")),
+        purchase_date: fd.get("purchase_date"),
+        quantity: Number(fd.get("quantity")),
+        unit_cost: Number(fd.get("unit_cost")),
+        external_id: fd.get("external_id") || null,
+      };
+      const res = await fetch("/api/batches", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showAlert(data.detail || "Не удалось добавить партию", "error");
+        return;
+      }
+      showAlert(
+        data.duplicate
+          ? `Партия с external_id уже существовала (id=${data.batch.id}), дубликат не создан.`
+          : `Партия #${data.batch.id} добавлена, аналитика пересчитана.`,
+        "success"
+      );
+      await loadDashboard();
+    });
+
+    document.getElementById("sale-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      hideAlert();
+      const fd = new FormData(e.target);
+      const payload = {
+        product_id: Number(fd.get("product_id")),
+        marketplace: fd.get("marketplace"),
+        sale_date: fd.get("sale_date"),
+        quantity: Number(fd.get("quantity")),
+        unit_price: Number(fd.get("unit_price")),
+        commission: Number(fd.get("commission") || 0),
+        logistics: Number(fd.get("logistics") || 0),
+        advertising: Number(fd.get("advertising") || 0),
+        external_id: fd.get("external_id") || null,
+      };
+      const res = await fetch("/api/sales", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showAlert(data.detail || "Не удалось добавить продажу", "error");
+        return;
+      }
+      showAlert(
+        data.duplicate
+          ? `Продажа с external_id уже существовала (id=${data.sale.id}), дубликат не создан.`
+          : `Продажа #${data.sale.id} добавлена и разнесена по FIFO.`,
+        "success"
+      );
+      await loadDashboard();
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
