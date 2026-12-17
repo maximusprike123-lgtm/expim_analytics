@@ -21,11 +21,11 @@
       <form id="filter-form" class="flex flex-wrap items-end gap-3">
         <div>
           <label for="date-from" class="block text-xs font-medium text-slate-600 mb-1">Дата с</label>
-          <input id="date-from" type="date" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="date-from" type="date" value="2026-12-01" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div>
           <label for="date-to" class="block text-xs font-medium text-slate-600 mb-1">Дата по</label>
-          <input id="date-to" type="date" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="date-to" type="date" value="2026-12-07" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <button type="submit" class="rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 transition">Применить</button>
         <button id="reset-filter" type="button" class="rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium px-3 py-2 transition">Сброс</button>
@@ -148,19 +148,19 @@
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Дата закупки</label>
-            <input name="purchase_date" type="date" required value="2026-03-15" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input name="purchase_date" type="date" required value="2026-12-02" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Количество (шт.)</label>
-            <input name="quantity" type="number" min="1" step="1" required value="10" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input name="quantity" type="number" min="1" step="1" required value="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Цена закупки за ед. (₽)</label>
-            <input name="unit_cost" type="number" min="0" step="0.01" required value="620" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input name="unit_cost" type="number" min="0" step="0.01" required value="750" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div class="sm:col-span-2">
             <label class="block text-xs font-medium text-slate-700 mb-1">Внешний ID (необязательно, для идемпотентности)</label>
-            <input name="external_id" type="text" placeholder="например, supply-2026-03-15" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input name="external_id" type="text" placeholder="например, supply-2026-12-02" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
         </div>
         <button type="submit" class="w-full sm:w-auto rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-5 py-2.5 transition">Добавить партию</button>
@@ -185,31 +185,31 @@
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Дата продажи</label>
-            <input name="sale_date" type="date" required value="2026-03-18" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input name="sale_date" type="date" required value="2026-12-07" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Количество (шт.)</label>
-            <input name="quantity" type="number" min="1" step="1" required value="2" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input name="quantity" type="number" min="1" step="1" required value="1" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Цена за ед. (₽)</label>
-            <input name="unit_price" type="number" min="0" step="0.01" required value="1250" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input name="unit_price" type="number" min="0" step="0.01" required value="1500" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Комиссия МП (₽)</label>
-            <input name="commission" type="number" min="0" step="0.01" value="375" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input name="commission" type="number" min="0" step="0.01" value="150" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Логистика (₽)</label>
-            <input name="logistics" type="number" min="0" step="0.01" value="140" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input name="logistics" type="number" min="0" step="0.01" value="50" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-medium text-slate-700 mb-1">Реклама (₽)</label>
-            <input name="advertising" type="number" min="0" step="0.01" value="80" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input name="advertising" type="number" min="0" step="0.01" value="100" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div class="sm:col-span-2">
             <label class="block text-xs font-medium text-slate-700 mb-1">Внешний ID (необязательно, для идемпотентности)</label>
-            <input name="external_id" type="text" placeholder="например, order-ozon-9001" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+            <input name="external_id" type="text" placeholder="например, order-ozon-1207" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
         </div>
         <button type="submit" class="w-full sm:w-auto rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-5 py-2.5 transition">Добавить продажу</button>
