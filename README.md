@@ -152,7 +152,7 @@ erDiagram
 ### 1. Создание виртуального окружения и установка зависимостей
 
 ```bash
-cd /Users/farid/.gemini/antigravity/scratch/expim_analytics
+cd expim_analytics
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
